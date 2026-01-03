@@ -1,5 +1,5 @@
 import { GoogleGenAI, Type } from "@google/genai";
-import { TraceRequest, SimulationResult, AlgorithmType } from "../types";
+import { TraceRequest, SimulationResult, AlgorithmType, StabilityAnalysis } from "../types";
 
 // Safety check for API Key
 const apiKey = process.env.API_KEY || ''; 
@@ -88,4 +88,55 @@ export const analyzeSimulationWithGemini = async (
       console.error(e);
       return "Failed to generate analysis.";
     }
+};
+
+export const predictStability = async (
+  referenceString: number[],
+  frameCount: number
+): Promise<StabilityAnalysis> => {
+  if (!apiKey) throw new Error("API Key missing");
+
+  const prompt = `
+    Analyze this Memory Reference String for potential "Thrashing" (System Crash/Hang risk).
+    
+    Reference String: [${referenceString.join(', ')}]
+    Available Physical Frames (RAM): ${frameCount}
+    
+    Logic to apply:
+    1. Estimate the 'Working Set' size (number of unique pages accessed frequently in a window).
+    2. If Working Set > Available Frames, risk is HIGH (Thrashing likely).
+    3. If Working Set <= Available Frames, risk is LOW.
+    
+    Return JSON format:
+    {
+      "riskScore": (integer 0-100),
+      "status": ("STABLE", "WARNING", or "CRITICAL"),
+      "explanation": "Short reasoning (max 15 words)"
+    }
+  `;
+
+  try {
+    const response = await ai.models.generateContent({
+      model: 'gemini-3-flash-preview',
+      contents: prompt,
+      config: {
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            riskScore: { type: Type.INTEGER },
+            status: { type: Type.STRING, enum: ["STABLE", "WARNING", "CRITICAL"] },
+            explanation: { type: Type.STRING }
+          }
+        }
+      }
+    });
+    
+    const text = response.text;
+    if (!text) throw new Error("No response");
+    return JSON.parse(text) as StabilityAnalysis;
+  } catch (e) {
+    console.error("Stability Check Failed", e);
+    return { riskScore: 0, status: 'STABLE', explanation: "Analysis failed." };
+  }
 };

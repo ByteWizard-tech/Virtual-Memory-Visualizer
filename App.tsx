@@ -1,12 +1,13 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Play, Pause, RotateCcw, Cpu, Brain, Activity, Settings2, BarChart3, ChevronRight, TriangleAlert } from 'lucide-react';
-import { AlgorithmType, SimulationStep, SimulationResult } from './types';
+import { AlgorithmType, SimulationStep, SimulationResult, StabilityAnalysis } from './types';
 import { runSimulation } from './services/simulationService';
-import { generateTraceWithGemini, analyzeSimulationWithGemini } from './services/geminiService';
+import { generateTraceWithGemini, analyzeSimulationWithGemini, predictStability } from './services/geminiService';
 import { DEFAULT_FRAME_COUNT, SAMPLE_TRACES, ALGORITHM_DESCRIPTIONS, DEFAULT_TRACE_LENGTH } from './constants';
 import MemoryGrid from './components/MemoryGrid';
 import TraceTape from './components/TraceTape';
 import StatsChart from './components/StatsChart';
+import StabilityMonitor from './components/StabilityMonitor';
 
 const App: React.FC = () => {
   // State: Configuration
@@ -26,6 +27,10 @@ const App: React.FC = () => {
   const [aiAnalysis, setAiAnalysis] = useState<string | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [showApiKeyModal, setShowApiKeyModal] = useState(false);
+  
+  // State: Stability Prediction
+  const [stabilityData, setStabilityData] = useState<StabilityAnalysis | null>(null);
+  const [isPredictingStability, setIsPredictingStability] = useState(false);
 
   // Initialize simulation on config change
   useEffect(() => {
@@ -37,6 +42,8 @@ const App: React.FC = () => {
     setResult(res);
     setCurrentStepIndex(0);
     setIsPlaying(false);
+    // Reset stability analysis when trace changes
+    setStabilityData(null); 
   }, [frameCount, referenceString, algorithm]);
 
   // Timer for auto-play
@@ -92,6 +99,17 @@ const App: React.FC = () => {
     const analysis = await analyzeSimulationWithGemini(results, customPrompt || "Standard Trace");
     setAiAnalysis(analysis);
     setIsAnalyzing(false);
+  };
+  
+  const handleStabilityCheck = async () => {
+    if (!process.env.API_KEY) {
+       alert("Please configure API_KEY in environment variables.");
+       return;
+    }
+    setIsPredictingStability(true);
+    const analysis = await predictStability(referenceString, frameCount);
+    setStabilityData(analysis);
+    setIsPredictingStability(false);
   };
 
   const currentStep = result ? result.steps[currentStepIndex] : null;
@@ -285,6 +303,13 @@ const App: React.FC = () => {
                 )}
             </div>
             
+            {/* Stability Monitor */}
+            <StabilityMonitor 
+              analysis={stabilityData} 
+              isLoading={isPredictingStability} 
+              onAnalyze={handleStabilityCheck} 
+            />
+
             {/* Charts Area */}
             <div className="flex-1 min-h-[200px]">
                  {result && <StatsChart steps={result.steps} currentIndex={currentStepIndex} />}

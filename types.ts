@@ -36,3 +36,9 @@ export interface TraceRequest {
   length: number;
   range: number; // Max page ID
 }
+
+export interface StabilityAnalysis {
+  riskScore: number; // 0 to 100
+  status: 'STABLE' | 'WARNING' | 'CRITICAL';
+  explanation: string;
+}
