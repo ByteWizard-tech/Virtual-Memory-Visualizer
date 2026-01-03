@@ -1,0 +1,5 @@
+{
+  "name": "OS-MemViz: Virtual Memory Visualizer",
+  "description": "A comprehensive Virtual Memory and Page Replacement visualizer. Simulates FIFO, LRU, LFU, and OPT algorithms with real-time process tracing visualization and Gemini-powered memory pattern generation.",
+  "requestFramePermissions": []
+}
