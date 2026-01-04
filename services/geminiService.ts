@@ -1,4 +1,4 @@
-import { GoogleGenAI, Type } from "@google/genai";
+import { GoogleGenAI, Type, Chat } from "@google/genai";
 import { TraceRequest, SimulationResult, AlgorithmType, StabilityAnalysis } from "../types";
 
 // Safety check for API Key
@@ -139,4 +139,15 @@ export const predictStability = async (
     console.error("Stability Check Failed", e);
     return { riskScore: 0, status: 'STABLE', explanation: "Analysis failed." };
   }
+};
+
+export const getChatSession = (): Chat => {
+  if (!apiKey) throw new Error("API Key missing");
+  
+  return ai.chats.create({
+    model: 'gemini-3-flash-preview',
+    config: {
+      systemInstruction: "You are an expert Operating Systems Tutor specializing in Memory Management. You are embedded in a 'Virtual Memory Visualizer' app. You will receive context about the current simulation state (frames, page requests, algorithm) hidden in the user's message. Use this context to answer specific questions about why a page was evicted, how the algorithm works, or general OS concepts. Keep answers concise (under 80 words) unless asked to elaborate. Be encouraging and technical.",
+    }
+  });
 };

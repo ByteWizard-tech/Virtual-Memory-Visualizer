@@ -8,6 +8,7 @@ import MemoryGrid from './components/MemoryGrid';
 import TraceTape from './components/TraceTape';
 import StatsChart from './components/StatsChart';
 import StabilityMonitor from './components/StabilityMonitor';
+import ChatAssistant from './components/ChatAssistant';
 
 const App: React.FC = () => {
   // State: Configuration
@@ -115,7 +116,7 @@ const App: React.FC = () => {
   const currentStep = result ? result.steps[currentStepIndex] : null;
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-950 text-slate-200 font-sans selection:bg-cyan-500/30">
+    <div className="min-h-screen flex flex-col bg-slate-950 text-slate-200 font-sans selection:bg-cyan-500/30 relative">
       {/* Header */}
       <header className="bg-slate-900 border-b border-slate-800 p-4">
         <div className="max-w-7xl mx-auto flex justify-between items-center">
@@ -328,6 +329,14 @@ const App: React.FC = () => {
         </section>
 
       </main>
+      
+      {/* Floating Chat Assistant */}
+      <ChatAssistant 
+        algorithm={algorithm}
+        currentStep={currentStep}
+        referenceString={referenceString}
+        frameCount={frameCount}
+      />
 
       {/* Analysis Modal/Overlay */}
       {aiAnalysis && (
